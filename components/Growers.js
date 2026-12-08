@@ -1,6 +1,9 @@
 'use client';
 import { useState } from 'react';
-import { growers, u } from './data';
+import { ViewTransition } from 'react';
+import Link from 'next/link';
+import { growers, slug, u } from './data';
+import { morph } from './transitions';
 import { Chip, Scribble } from './ui';
 import Scene3D from './Scene3D';
 
@@ -42,7 +45,9 @@ export default function Growers() {
                 onClick={() => setA(k)}
                 aria-label={`${g.name}, ${g.role}`}
               >
-                <div className="fan-card__img"><img src={u(g.img, 600)} alt="" loading="lazy" /></div>
+                <ViewTransition name={`grower-${slug(g.name)}`} {...morph}>
+                  <div className="fan-card__img"><img src={u(g.img, 600)} alt="" loading="lazy" /></div>
+                </ViewTransition>
                 <span className="label mono">{g.role}</span>
                 <h3 className="serif">{g.name}</h3>
                 <p className="mono">{g.since}</p>
@@ -59,6 +64,7 @@ export default function Growers() {
             <svg viewBox="0 0 16 16"><path d="M6 3l5 5-5 5" /></svg>
           </button>
         </div>
+        <p className="fan__more"><Link className="btn btn--glass" href="/growers" transitionTypes={['nav-forward']}>Meet all six growers</Link></p>
       </div>
     </section>
   );

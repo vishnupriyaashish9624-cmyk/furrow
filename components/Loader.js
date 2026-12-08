@@ -8,6 +8,8 @@ export default function Loader() {
   const [gone, setGone] = useState(false);
 
   useEffect(() => {
+    // client-side navigation back home: the farm has already loaded once
+    if (window.__loaderDone) { setGone(true); return; }
     document.body.classList.add('is-loading');
     let v = 0;
     const id = setInterval(() => {

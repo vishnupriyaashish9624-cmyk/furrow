@@ -37,7 +37,7 @@ export default function Calendar() {
             ))}
           </ol>
           <div className="cal-card">
-            <div className="cal-card__img curtain"><img src={u(c.img, 800)} alt="" /></div>
+            <div className="cal-card__img curtain"><img src={u(c.img, 800)} alt={`Produce from the ${c.title.toLowerCase()}`} /></div>
             <div className="cal-card__body">
               <h3 className="serif">{c.title}</h3>
               <p className="mono">{c.crops.length} crops · {c.peak}</p>

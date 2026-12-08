@@ -8,7 +8,7 @@ gsap.registerPlugin(ScrollTrigger, SplitText);
 if (typeof window !== 'undefined' && process.env.NODE_ENV !== 'production') window.gsap = gsap; // dev debugging only
 
 /**
- * All GSAP-driven motion for the page. Runs once the loader has finished
+ * GSAP motion for the home page (site-wide motion lives in SiteFx). Runs once the loader has finished
  * (and fonts are ready, so SplitText measures the real glyphs).
  */
 export default function GsapEffects() {
@@ -21,21 +21,6 @@ export default function GsapEffects() {
       if (cancelled) return;
       ctx = gsap.context(() => {
         const mm = gsap.matchMedia();
-
-        /* ---------- always on: progress bar + header hide/show ---------- */
-        gsap.to('.scroll-progress', {
-          scaleX: 1,
-          ease: 'none',
-          scrollTrigger: { start: 0, end: 'max', scrub: 0.3 },
-        });
-        const header = document.querySelector('.header');
-        ScrollTrigger.create({
-          start: 'top -120',
-          end: 'max',
-          onUpdate: (self) =>
-            gsap.to(header, { yPercent: self.direction === 1 ? -130 : 0, duration: 0.45, ease: 'power3.out', overwrite: true }),
-          onLeaveBack: () => gsap.to(header, { yPercent: 0, duration: 0.3, overwrite: true }),
-        });
 
         /* ---------- PINS first, in page order, so later triggers measure correctly ---------- */
         // Fields: vertical scroll drives a horizontal track (desktop/tablet only)
@@ -223,74 +208,8 @@ export default function GsapEffects() {
 
           /* ---------- cta + footer wordmark ---------- */
           gsap.from('.signup', { y: 40, autoAlpha: 0, scale: 0.95, duration: 0.9, ease: 'power3.out', scrollTrigger: { trigger: '.signup', start: 'top 90%' } });
-          const word = SplitText.create('.footer__word', { type: 'chars', charsClass: 'char' });
-          gsap.from(word.chars, {
-            yPercent: 100, rotate: (i) => (i % 2 ? 8 : -8), ease: 'power3.out', stagger: 0.05,
-            scrollTrigger: { trigger: '.footer', start: 'top 80%', end: 'bottom bottom', scrub: 1 },
-          });
         });
 
-        /* ---------- pointer-only: cursor + magnetic buttons ---------- */
-        mm.add('(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)', () => {
-          const cur = document.querySelector('.cursor');
-          gsap.set(cur, { xPercent: -50, yPercent: -50, autoAlpha: 1 });
-          const cx = gsap.quickTo(cur, 'x', { duration: 0.35, ease: 'power3' });
-          const cy = gsap.quickTo(cur, 'y', { duration: 0.35, ease: 'power3' });
-          const move = (e) => { cx(e.clientX); cy(e.clientY); };
-          const over = (e) => {
-            const hot = e.target.closest('a, button, .fcard, input');
-            cur.classList.toggle('is-hot', !!hot);
-            cur.classList.toggle('is-sow', !hot && !!e.target.closest('.hero'));
-          };
-          window.addEventListener('pointermove', move);
-          window.addEventListener('pointerover', over);
-
-          const cleanups = gsap.utils.toArray('.btn, .round-btn, .arrow-btn').map((el) => {
-            const xTo = gsap.quickTo(el, 'x', { duration: 0.5, ease: 'elastic.out(1, 0.4)' });
-            const yTo = gsap.quickTo(el, 'y', { duration: 0.5, ease: 'elastic.out(1, 0.4)' });
-            const m = (e) => {
-              const r = el.getBoundingClientRect();
-              xTo((e.clientX - r.left - r.width / 2) * 0.3);
-              yTo((e.clientY - r.top - r.height / 2) * 0.4);
-            };
-            const l = () => { xTo(0); yTo(0); };
-            el.addEventListener('pointermove', m);
-            el.addEventListener('pointerleave', l);
-            return () => { el.removeEventListener('pointermove', m); el.removeEventListener('pointerleave', l); };
-          });
-
-          /* 3D tilt + moving light glare on cards */
-          const tilts = gsap.utils.toArray('.fcard, .plan, .vcard, .cal-card, .now-card, .taped').map((card) => {
-            card.classList.add('tilt');
-            const rx = gsap.quickTo(card, 'rotationX', { duration: 0.6, ease: 'power3' });
-            const ry = gsap.quickTo(card, 'rotationY', { duration: 0.6, ease: 'power3' });
-            const m = (e) => {
-              const r = card.getBoundingClientRect();
-              const px = (e.clientX - r.left) / r.width;
-              const py = (e.clientY - r.top) / r.height;
-              ry((px - 0.5) * 14);
-              rx((0.5 - py) * 12);
-              card.style.setProperty('--gx', `${px * 100}%`);
-              card.style.setProperty('--gy', `${py * 100}%`);
-              card.style.setProperty('--glare', '1');
-            };
-            const l = () => { rx(0); ry(0); card.style.setProperty('--glare', '0'); };
-            card.addEventListener('pointermove', m);
-            card.addEventListener('pointerleave', l);
-            return () => {
-              card.removeEventListener('pointermove', m);
-              card.removeEventListener('pointerleave', l);
-              card.classList.remove('tilt');
-            };
-          });
-
-          return () => {
-            window.removeEventListener('pointermove', move);
-            window.removeEventListener('pointerover', over);
-            cleanups.forEach((f) => f());
-            tilts.forEach((f) => f());
-          };
-        });
       });
       ScrollTrigger.refresh();
     }
@@ -305,10 +224,5 @@ export default function GsapEffects() {
     };
   }, []);
 
-  return (
-    <>
-      <div className="scroll-progress" aria-hidden="true" />
-      <div className="cursor" aria-hidden="true"><span className="mono">Sow</span></div>
-    </>
-  );
+  return null;
 }

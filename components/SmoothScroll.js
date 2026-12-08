@@ -24,7 +24,7 @@ export default function SmoothScroll() {
     gsap.ticker.lagSmoothing(0);
 
     const start = () => lenis.start();
-    if (!window.__loaderDone) {
+    if (!window.__loaderDone && document.querySelector('.loader')) {
       lenis.stop();
       window.addEventListener('loader:done', start, { once: true });
     }

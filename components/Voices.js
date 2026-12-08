@@ -16,7 +16,7 @@ export default function Voices() {
             <article className="vcard reveal" key={v.name}>
               {v.img && (
                 <div className="vcard__img curtain">
-                  <img src={u(v.img, 700)} alt="" loading="lazy" />
+                  <img src={u(v.img, 700)} alt={v.label} loading="lazy" />
                   <span className="label mono"><i className="dot" />{v.label}</span>
                 </div>
               )}

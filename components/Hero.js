@@ -1,40 +1,23 @@
 'use client';
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { crops } from './data';
 import WheatField from './WheatField';
+import SoilTrail from './SoilTrail';
 import { Btn, Chip, Scribble } from './ui';
 
 export default function Hero() {
   const [i, setI] = useState(0);
-  const [sprouts, setSprouts] = useState([]);
-  const ref = useRef(null);
   const c = crops[i];
 
-  function sow(e) {
-    if (e.target.closest('a, button, .now-card, .hero__content')) return;
-    const r = ref.current.getBoundingClientRect();
-    const s = { id: Date.now() + Math.random(), x: e.clientX - r.left, y: e.clientY - r.top, s: 0.7 + Math.random() * 0.6, r: Math.random() * 16 - 8 };
-    setSprouts((p) => [...p.slice(-24), s]);
-  }
-
   return (
-    <section ref={ref} className="hero" aria-label="Furrow — Every harvest starts as a seed." onClick={sow}>
+    <section className="hero" aria-label="Furrow — Every harvest starts as a seed.">
       <div className="hero__art" aria-hidden="true">
         <div className="hero__sky" />
         <WheatField tint={c.tint} />
         <div className="hero__fade" />
       </div>
 
-      <div className="sow-layer" aria-hidden="true">
-        {sprouts.map((s) => (
-          <svg key={s.id} className="sprout" viewBox="0 0 40 50" style={{ left: s.x, top: s.y, '--s': s.s, '--r': `${s.r}deg` }}>
-            <path className="sp-stem" d="M20 48 C20 38 19 30 20 20" />
-            <path className="sp-leaf sp-l" d="M20 32 C12 32 6 27 5 18 C14 18 20 24 20 32 Z" />
-            <path className="sp-leaf sp-r" d="M20 24 C21 15 27 10 36 9 C35 18 29 23 20 24 Z" />
-            <ellipse className="sp-soil" cx="20" cy="48" rx="10" ry="2" />
-          </svg>
-        ))}
-      </div>
+      <SoilTrail />
 
       <div className="hero__content">
         <Chip>Regenerative · 6 fields · Seasonal</Chip>

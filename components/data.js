@@ -80,3 +80,52 @@ export const faqs = [
   { q: 'Can I pause or cancel?', a: "Yes — pause any week up to Monday midnight, or cancel anytime. Season shares are refunded pro rata for the weeks you haven't received." },
   { q: 'Can I visit the farm?', a: 'Every first Saturday from April to October is an open day: field walks, pick-your-own berries and a long-table lunch. Full and family members get passes included.' },
 ];
+
+/* ---------- routes / shop / live data ---------- */
+export const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+
+// long-form copy for /fields (same order as `fields`)
+export const fieldDetails = [
+  { acres: 310, soil: 'Sandy loam', crops: ['Courgettes', 'Beans', 'Brassicas', 'Squash'], note: 'A seven-year rotation with two years of clover ley. Every bed is mulched before winter.' },
+  { acres: 420, soil: 'Clay loam', crops: ['Heritage wheat', 'Rye', 'Oats', 'Spelt'], note: 'Population wheats bred on the farm, stone-milled in our barn the week they are needed.' },
+  { acres: 90, soil: 'Light loam', crops: ['Strawberries', 'Raspberries', 'Currants'], note: 'Picked by hand at first light. Hedgerows of hawthorn and elder keep the pollinators close.' },
+  { acres: 12, soil: 'Compost beds', crops: ['Heirloom tomatoes', 'Peppers', 'Basil'], note: 'Unheated polytunnels with rain-water irrigation and companion marigolds in every row.' },
+  { acres: 8, soil: 'Potting mix', crops: ['Seedlings', 'Saved seed', 'Herbs'], note: 'Where every season starts. We save seed from the best plants of each field.' },
+  { acres: 400, soil: 'Permanent pasture', crops: ['Grazing', 'Wildflowers', 'Honey'], note: 'Cattle move daily across the pasture; the bees work the wildflower margins.' },
+];
+
+export const growerDetails = [
+  { field: 'Field 02 · Vegetables', quote: 'If the soil is happy, the carrots are sweet. That is the whole job.' },
+  { field: 'Field 03 · Grains', quote: 'Every loaf starts with a seed we chose ourselves, years before.' },
+  { field: 'Field 05 · Berries', quote: 'We pick at five, before the sun warms the fruit. You can taste it.' },
+  { field: 'Field 06 · Greenhouse', quote: 'Forty kinds of tomato, and I still have a favourite every week.' },
+  { field: 'Nursery', quote: 'I grow the beginnings. Everything else is the soil’s idea.' },
+  { field: 'Pasture', quote: 'The cattle mow, the bees pollinate, I mostly watch and mend fences.' },
+];
+
+export const products = [
+  { id: 'tomatoes', name: 'Heirloom tomatoes', cat: 'Vegetables', unit: '1 kg', price: 6.5, img: '1607305387299-a3d9611cd469' },
+  { id: 'strawberries', name: 'Strawberries', cat: 'Fruit', unit: '500 g', price: 5, img: '1500651230702-0e2d8a49d4ad' },
+  { id: 'roots', name: 'Rainbow roots', cat: 'Vegetables', unit: '1.5 kg', price: 4.5, img: '1508747703725-719777637510' },
+  { id: 'flour', name: 'Stone-milled flour', cat: 'Pantry', unit: '1.5 kg', price: 4, img: '1594771804886-a933bb2d609b' },
+  { id: 'greens', name: 'Salad leaves', cat: 'Vegetables', unit: '250 g', price: 3.5, img: '1557844352-761f2565b576' },
+  { id: 'seedlings', name: 'Herb seedling tray', cat: 'Garden', unit: '6 plants', price: 9, img: '1523348837708-15d4a09cfac2' },
+  { id: 'veg-box', name: 'Market vegetable crate', cat: 'Vegetables', unit: '5 kg', price: 21, img: '1464226184884-fa280b87c399' },
+  { id: 'grains', name: 'Heritage oats', cat: 'Pantry', unit: '1 kg', price: 3.8, img: '1500382017468-9049fed747ef' },
+  { id: 'greenhouse', name: 'Sweet peppers', cat: 'Vegetables', unit: '4 pieces', price: 4.2, img: '1516253593875-bd7ba052fbc5' },
+];
+
+export const live = {
+  updated: '06:40',
+  weather: { temp: 17, cond: 'Morning mist, clearing', wind: 9, rain: 2.4 },
+  soil: [
+    { field: 'Field 01', moisture: 34 },
+    { field: 'Field 02', moisture: 41 },
+    { field: 'Field 04', moisture: 28 },
+  ],
+  harvest: [
+    { what: 'Strawberries', kg: 184 },
+    { what: 'Salad leaves', kg: 96 },
+    { what: 'Heirloom tomatoes', kg: 142 },
+  ],
+};

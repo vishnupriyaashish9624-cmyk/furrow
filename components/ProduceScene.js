@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useRef } from 'react';
+import { produceKit } from './three/produce';
 
 /**
  * Three.js scene of floating 3D produce (tomatoes, carrots, pea pods, wheat ears,
@@ -59,37 +60,10 @@ export default function ProduceScene() {
       const G = (g) => (disposables.push(g), g);
 
       /* ---------- produce builders ---------- */
-      const makeTomato = () => {
-        const g = new THREE.Group();
-        const body = new THREE.Mesh(G(new THREE.SphereGeometry(0.9, 48, 32)), mats.tomato);
-        body.scale.set(1, 0.82, 1);
-        g.add(body);
-        for (let i = 0; i < 5; i++) {
-          const leaf = new THREE.Mesh(G(new THREE.ConeGeometry(0.12, 0.55, 8)), mats.green);
-          const a = (i / 5) * Math.PI * 2;
-          leaf.position.set(Math.cos(a) * 0.22, 0.74, Math.sin(a) * 0.22);
-          leaf.rotation.set(Math.sin(a) * 1.3, 0, -Math.cos(a) * 1.3);
-          g.add(leaf);
-        }
-        const stem = new THREE.Mesh(G(new THREE.CylinderGeometry(0.05, 0.07, 0.3, 8)), mats.green);
-        stem.position.y = 0.86;
-        g.add(stem);
-        return g;
-      };
-      const makeCarrot = () => {
-        const g = new THREE.Group();
-        const root = new THREE.Mesh(G(new THREE.ConeGeometry(0.38, 2.4, 24, 6)), mats.carrot);
-        root.rotation.x = Math.PI;
-        g.add(root);
-        for (let i = 0; i < 4; i++) {
-          const top = new THREE.Mesh(G(new THREE.ConeGeometry(0.06, 1.1, 6)), mats.green);
-          top.position.y = 1.6;
-          top.rotation.z = (i - 1.5) * 0.28;
-          top.rotation.x = (i % 2 ? 0.2 : -0.2);
-          g.add(top);
-        }
-        return g;
-      };
+      // lobed tomato + ridged carrot shared with the section models
+      const P = produceKit(THREE);
+      const makeTomato = () => { const g = new THREE.Group(); const t = P.tomato(Math.random() > 0.75); t.scale.setScalar(0.9); g.add(t); return g; };
+      const makeCarrot = () => P.carrot();
       const makePod = () => {
         const g = new THREE.Group();
         const pod = new THREE.Mesh(G(new THREE.CapsuleGeometry(0.32, 1.6, 8, 24)), mats.lime);
@@ -138,17 +112,7 @@ export default function ProduceScene() {
         g.add(s);
         return g;
       };
-      const makeBerry = () => {
-        const g = new THREE.Group();
-        const b = new THREE.Mesh(G(new THREE.SphereGeometry(0.5, 32, 24)), mats.berry);
-        b.scale.set(0.9, 1.15, 0.9);
-        g.add(b);
-        const cap = new THREE.Mesh(G(new THREE.ConeGeometry(0.35, 0.18, 6)), mats.green);
-        cap.position.y = 0.58;
-        cap.rotation.x = Math.PI;
-        g.add(cap);
-        return g;
-      };
+      const makeBerry = () => P.berry();
 
       const builders = [makeTomato, makeCarrot, makePod, makeWheat, makeLeaf, makeSeed, makeBerry, makeTomato, makeLeaf, makeWheat];
       const N = small ? 12 : 20;

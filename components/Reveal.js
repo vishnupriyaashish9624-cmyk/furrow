@@ -1,8 +1,10 @@
 'use client';
 import { useEffect } from 'react';
+import { usePathname } from 'next/navigation';
 
 /** Adds `is-in` to every `.reveal` element as it scrolls into view. */
 export default function Reveal() {
+  const path = usePathname();
   useEffect(() => {
     const io = new IntersectionObserver(
       (entries) =>
@@ -16,6 +18,6 @@ export default function Reveal() {
     );
     document.querySelectorAll('.reveal, .scribble').forEach((el) => io.observe(el));
     return () => io.disconnect();
-  }, []);
+  }, [path]);
   return null;
 }

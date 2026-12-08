@@ -1,6 +1,9 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
-import { boxes, u } from './data';
+import { ViewTransition } from 'react';
+import Link from 'next/link';
+import { boxes, slug, u } from './data';
+import { morph } from './transitions';
 import { Btn, Chip, PlayIcon, Scribble } from './ui';
 import Scene3D from './Scene3D';
 
@@ -42,7 +45,6 @@ export default function Boxes() {
             inside and how to cook it.
           </p>
           <Btn href="#shares" variant="glass">See all boxes</Btn>
-          <Scene3D model="crate" className="s3d--crate" />
 
           <div className="dial">
             <div className="dial__top">
@@ -59,6 +61,8 @@ export default function Boxes() {
 
         <div className="boxes__right">
           <div className="deck">
+            {/* one real 3D crate rides on the active card; its lid closes, swaps contents and reopens */}
+            <Scene3D model="crate" variant={active} className="s3d--crate" />
             {boxes.map((b, k) => {
               const d = k - p; // distance from current
               const style = {
@@ -70,7 +74,9 @@ export default function Boxes() {
                 <article key={b.name} className={`box-card${k === active ? ' is-active' : ''}`} style={style} aria-hidden={k !== active}>
                   <i className="tape tape--c" />
                   <div className="box-card__img">
-                    <img src={u(b.img, 700)} alt={b.name} loading="lazy" />
+                    <ViewTransition name={`box-${slug(b.name)}`} {...morph}>
+                      <img src={u(b.img, 700)} alt={b.name} loading="lazy" />
+                    </ViewTransition>
                     <span className="price serif">${b.price}</span>
                   </div>
                   <div className="box-card__body">
@@ -83,9 +89,9 @@ export default function Boxes() {
                     <div className="box-card__foot">
                       <span className="mono">{b.stat}<br />{b.members}</span>
                     </div>
-                    <a className="btn btn--dark btn--sm" href="#shares" tabIndex={k === active ? 0 : -1}>
-                      <PlayIcon />Add to share
-                    </a>
+                    <Link className="btn btn--dark btn--sm" href="/shop" transitionTypes={['nav-forward']} tabIndex={k === active ? 0 : -1}>
+                      <PlayIcon />Shop this box
+                    </Link>
                   </div>
                 </article>
               );

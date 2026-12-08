@@ -68,6 +68,8 @@ export default function WheatField({ tint = '#e9c46a' }) {
         uBase: { value: new THREE.Color('#1d4a35') },
         uMid: { value: new THREE.Color('#5e8a3e') },
         uFog: { value: new THREE.Color('#0e2b21') },
+        // sown sprouts clear a little circle in the wheat: (x, z, strength)
+        uSprouts: { value: Array.from({ length: 12 }, () => new THREE.Vector3(0, 0, 0)) },
       };
 
       const mat = new THREE.ShaderMaterial({
@@ -75,7 +77,7 @@ export default function WheatField({ tint = '#e9c46a' }) {
         side: THREE.DoubleSide,
         vertexShader: /* glsl */ `
           attribute vec3 aOffset; attribute float aHeight; attribute float aAngle; attribute float aPhase;
-          uniform float uTime; uniform vec2 uMouse; uniform float uPush;
+          uniform float uTime; uniform vec2 uMouse; uniform float uPush; uniform vec3 uSprouts[12];
           varying float vY; varying float vRand; varying float vFog; varying float vEar;
           void main() {
             float y = uv.y;
@@ -100,6 +102,16 @@ export default function WheatField({ tint = '#e9c46a' }) {
             float push = smoothstep(2.4, 0.0, dist) * uPush;
             world.xz += normalize(d + 0.0001) * push * 1.2 * bend * aHeight;
             world.y -= push * 0.35 * bend * aHeight;
+
+            // stalks part around sown sprouts
+            for (int i = 0; i < 12; i++) {
+              vec3 sp = uSprouts[i];
+              if (sp.z <= 0.0) continue;
+              vec2 dd = aOffset.xz - sp.xy;
+              float k = smoothstep(0.95, 0.15, length(dd)) * sp.z;
+              world.xz += normalize(dd + 0.0001) * k * 0.55 * bend * aHeight;
+              world.y *= 1.0 - 0.6 * k;
+            }
 
             vY = y; vRand = fract(aPhase * 7.13); vEar = ear;
             vec4 mv = viewMatrix * vec4(world, 1.0);
@@ -163,6 +175,108 @@ export default function WheatField({ tint = '#e9c46a' }) {
       });
       scene.add(new THREE.Points(pGeo, pMat));
 
+      /* ---------- glow texture (seeds, sprouts) ---------- */
+      const gc = document.createElement('canvas');
+      gc.width = gc.height = 64;
+      const gx = gc.getContext('2d');
+      const gg = gx.createRadialGradient(32, 32, 0, 32, 32, 32);
+      gg.addColorStop(0, 'rgba(255,255,255,1)');
+      gg.addColorStop(0.3, 'rgba(255,255,255,0.35)');
+      gg.addColorStop(1, 'rgba(255,255,255,0)');
+      gx.fillStyle = gg;
+      gx.fillRect(0, 0, 64, 64);
+      const glowTex = new THREE.CanvasTexture(gc);
+
+      /* ---------- sunrise: rises with scroll, sinks behind the far wheat ---------- */
+      const sunMat = new THREE.ShaderMaterial({
+        transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+        uniforms: { uRise: { value: 0 } },
+        vertexShader: /* glsl */ `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+        fragmentShader: /* glsl */ `
+          varying vec2 vUv; uniform float uRise;
+          void main() {
+            float d = length(vUv - 0.5) * 2.0;
+            float core = smoothstep(0.2, 0.17, d);
+            float halo = pow(max(0.0, 1.0 - d), 2.6);
+            vec3 warm = mix(vec3(1.0, 0.45, 0.22), vec3(1.0, 0.82, 0.5), uRise);
+            vec3 col = mix(warm * 0.9, vec3(1.0, 0.93, 0.72), core);
+            gl_FragColor = vec4(col, core * 0.95 + halo * (0.55 + 0.25 * uRise));
+          }`,
+      });
+      const sun = new THREE.Mesh(new THREE.PlaneGeometry(9, 9), sunMat);
+      sun.position.set(small ? 1 : 6.5, 0.4, -17.5);
+      scene.add(sun);
+
+      /* ---------- birds crossing the sky ---------- */
+      const wingGeo = new THREE.BufferGeometry();
+      wingGeo.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0.08, 0, 0, -0.08, 0.42, 0.02, -0.06], 3));
+      wingGeo.computeVertexNormals();
+      const birdMat = new THREE.MeshBasicMaterial({ color: 0x0a1d15, side: THREE.DoubleSide, transparent: true, opacity: 0.85 });
+      const birds = [];
+      const B = small ? 5 : 9;
+      for (let i = 0; i < B; i++) {
+        const b = new THREE.Group();
+        const l = new THREE.Mesh(wingGeo, birdMat), r = new THREE.Mesh(wingGeo, birdMat);
+        r.scale.x = -1;
+        b.add(l, r);
+        // loose V formation
+        const row = Math.ceil(i / 2), side = i % 2 ? 1 : -1;
+        b.userData = { l, r, dx: -row * 0.7, dy: side * row * 0.32 + Math.random() * 0.1, dz: Math.random() * 0.6, ph: Math.random() * 6 };
+        b.scale.setScalar(0.55 + Math.random() * 0.15);
+        scene.add(b);
+        birds.push(b);
+      }
+
+      /* ---------- sowing: glowing seed drops, sprout grows ---------- */
+      const sproutGroup = new THREE.Group();
+      scene.add(sproutGroup);
+      const stemGeo = new THREE.CylinderGeometry(0.018, 0.03, 1, 6);
+      stemGeo.translate(0, 0.5, 0);
+      const leafGeo = new THREE.SphereGeometry(0.16, 12, 8);
+      const seedGeo = new THREE.SphereGeometry(0.06, 10, 8);
+      const stemMat = new THREE.MeshBasicMaterial({ color: 0x9ccf5a });
+      const leafMat = new THREE.MeshBasicMaterial({ color: 0xc8e27a });
+      const seedMat = new THREE.MeshBasicMaterial({ color: 0xffd27a });
+      const sown = [];
+      const sow = (x, z) => {
+        if (sown.length >= 12) {
+          const old = sown.shift();
+          old.dying = true;
+          sown.dyingList.push(old);
+        }
+        const g = new THREE.Group();
+        g.position.set(x, 0, z);
+        const seed = new THREE.Mesh(seedGeo, seedMat);
+        seed.position.y = 2.2;
+        const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xffc46a, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
+        halo.scale.setScalar(0.7);
+        seed.add(halo);
+        const plant = new THREE.Group();
+        const stem = new THREE.Mesh(stemGeo, stemMat);
+        plant.add(stem);
+        const l1 = new THREE.Mesh(leafGeo, leafMat), l2 = new THREE.Mesh(leafGeo, leafMat);
+        plant.add(l1, l2);
+        const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xc8e27a, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.8 }));
+        plant.add(glow);
+        plant.scale.setScalar(0.0001);
+        g.add(seed, plant);
+        sproutGroup.add(g);
+        sown.push({ g, seed, plant, stem, l1, l2, glow, halo, vy: 0, grow: 0, landed: false, k: 0 });
+      };
+      sown.dyingList = [];
+      const sowRay = new THREE.Raycaster();
+      const groundSow = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+      const sowHit = new THREE.Vector3();
+      const sowNdc = new THREE.Vector2();
+      const onClick = (e) => {
+        if (e.target.closest('a, button, input, .now-card, .hero__content')) return;
+        const r = el.getBoundingClientRect();
+        sowNdc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+        sowRay.setFromCamera(sowNdc, camera);
+        if (!sowRay.ray.intersectPlane(groundSow, sowHit) || sowHit.z < -11) return; // clicked the sky
+        sow(sowHit.x, sowHit.z);
+      };
+
       /* ---------- sizing ---------- */
       const resize = () => {
         const w = el.clientWidth, h = el.clientHeight;
@@ -193,18 +307,70 @@ export default function WheatField({ tint = '#e9c46a' }) {
       const onLeave = () => { pushTarget = 0; };
       section.addEventListener('pointermove', onMove);
       section.addEventListener('pointerleave', onLeave);
+      section.addEventListener('click', onClick);
 
       /* ---------- loop (paused when off-screen) ---------- */
       let visible = true;
       const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting; });
       io.observe(el);
       const clock = new THREE.Timer();
-      let raf;
+      let raf, intro = 0, rise = 0;
       const tick = () => {
         raf = requestAnimationFrame(tick);
         if (!visible) return;
         const dt = Math.min((clock.update(), clock.getDelta()), 0.05);
         if (!reduce) uniforms.uTime.value += dt;
+        const time = uniforms.uTime.value;
+
+        // sunrise: a little on load, the rest as the hero scrolls away
+        intro = Math.min(1, intro + dt * 0.35);
+        const sr = section.getBoundingClientRect();
+        const scrolled = Math.min(1, Math.max(0, -sr.top / sr.height));
+        const riseTarget = (reduce ? 1 : 1 - Math.pow(1 - intro, 3)) * 0.35 + scrolled * 0.65;
+        rise += (riseTarget - rise) * 0.08;
+        sun.position.y = 0.2 + rise * 5.2;
+        sunMat.uniforms.uRise.value = rise;
+
+        // birds: glide left → right and loop
+        const span = 34;
+        birds.forEach((b) => {
+          const u = b.userData;
+          const lead = ((time * 1.5) % span) - span / 2;
+          b.position.set(lead + u.dx - 2, 3.6 + rise * 1.2 + u.dy + Math.sin(time * 0.8 + u.ph) * 0.12, -9 - u.dz);
+          const f = Math.sin(time * 9 + u.ph) * 0.65;
+          u.l.rotation.z = f;
+          u.r.rotation.z = -f;
+          b.rotation.y = -0.15;
+        });
+
+        // sown seeds fall, land, sprout; their glow pushes the wheat aside
+        const sp = uniforms.uSprouts.value;
+        sown.forEach((s, i) => {
+          if (!s.landed) {
+            s.vy -= 7 * dt;
+            s.seed.position.y += s.vy * dt;
+            if (s.seed.position.y <= 0.04) { s.seed.position.y = 0.04; s.landed = true; }
+          } else {
+            s.grow = Math.min(1, s.grow + dt * 0.8);
+            const e = 1 - Math.pow(1 - s.grow, 3);
+            s.halo.material.opacity = 1 - e;
+            s.seed.scale.setScalar(1 - e * 0.6);
+            s.plant.scale.setScalar(Math.max(0.0001, e * 1.5));
+            s.stem.scale.y = 0.9;
+            s.l1.position.set(0.14, 0.72, 0); s.l1.scale.set(1.2, 0.3, 0.6); s.l1.rotation.z = -0.5 + Math.sin(time * 2 + i) * 0.08;
+            s.l2.position.set(-0.13, 0.55, 0); s.l2.scale.set(1.1, 0.3, 0.6); s.l2.rotation.z = 0.5 + Math.sin(time * 2.2 + i) * 0.08;
+            s.glow.position.y = 0.6;
+            s.glow.scale.setScalar(1.3 + Math.sin(time * 3 + i) * 0.12);
+            s.k = e;
+          }
+          sp[i].set(s.g.position.x, s.g.position.z, s.k);
+        });
+        for (let i = sown.length; i < 12; i++) sp[i].z = 0;
+        sown.dyingList = sown.dyingList.filter((s) => {
+          s.plant.scale.multiplyScalar(0.9);
+          if (s.plant.scale.x < 0.02) { sproutGroup.remove(s.g); s.halo.material.dispose(); s.glow.material.dispose(); return false; }
+          return true;
+        });
         uniforms.uMouse.value.lerp(target, 0.12);
         uniforms.uPush.value += (pushTarget - uniforms.uPush.value) * 0.06;
         pushTarget *= 0.985; // relax when the pointer rests
@@ -224,6 +390,9 @@ export default function WheatField({ tint = '#e9c46a' }) {
         ro.disconnect();
         section.removeEventListener('pointermove', onMove);
         section.removeEventListener('pointerleave', onLeave);
+        section.removeEventListener('click', onClick);
+        [glowTex, sunMat, sun.geometry, wingGeo, birdMat, stemGeo, leafGeo, seedGeo, stemMat, leafMat, seedMat].forEach((d) => d.dispose());
+        sproutGroup.traverse((o) => o.material?.dispose?.());
         geo.dispose(); blade.dispose(); mat.dispose(); pGeo.dispose(); pMat.dispose();
         renderer.dispose();
         renderer.domElement.remove();
